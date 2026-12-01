@@ -15,6 +15,7 @@ It is built for an old phone left on a desk or couch: no accounts, no cloud serv
 - [Android app](#android-app)
 - [Starting automatically with Windows](#starting-automatically-with-windows)
 - [Using the deck](#using-the-deck)
+- [Gamepad setup](#gamepad-setup)
 - [Settings reference](#settings-reference)
 - [Configuration and files](#configuration-and-files)
 - [Security](#security)
@@ -127,6 +128,10 @@ The first time Windows runs the server, it may show a firewall prompt. Allow acc
 2. Open the printed address in the phone's browser.
 3. Enter the PIN when asked. The phone remembers it.
 
+### Pairing with a QR code
+
+Instead of typing the address and PIN, open `http://localhost:5000/pair` in a browser on the laptop. The page shows two QR codes. Scan the "Android app" code with the phone's camera app and it opens Control Deck with the address and PIN already filled in. Scan the "Browser" code to open the deck in the phone's browser instead. This needs the `qrcode` package (in `requirements.txt`). The page only opens on the laptop itself, and the codes contain the PIN, so do not share a screenshot of it.
+
 If the phone only supports the 2.4 GHz Wi-Fi band, that is sufficient. The deck sends very small messages. On a dual-band router the 2.4 GHz and 5 GHz bands are normally on the same network, so the two devices can still reach each other.
 
 ### Full-screen use without the Android app
@@ -168,6 +173,7 @@ The `app` folder contains a small Android project that wraps the deck in a full-
 - The phone volume buttons change the laptop volume in 2 percent steps while the app is open. This can be switched off in Settings.
 - The lock-screen controls show the laptop's current title and artist with previous, play or pause, and next buttons. They are run by a small background service inside the app, so they keep updating and working when the app is closed to the home screen or the phone is locked. A notification stays in the shade while the service runs; use its Close button to stop it until you next open the app, or switch the controls off in Settings to stop it for good. The service checks the laptop every 1.5 seconds while something plays and every 3 seconds otherwise, and the notification says when the laptop cannot be reached.
 - The back gesture is disabled on purpose. Use the home button to leave the app.
+- The app can be set up from the laptop's QR code (see Pairing with a QR code), which opens it through a `controldeck://` link.
 - The app reads and writes the phone clipboard for the shared clipboard feature (reading works while the app is in front).
 - Changes to the web interface or `server.py` do not require rebuilding the app. Only changes inside the `app` folder do.
 
@@ -237,6 +243,12 @@ The arrow pad sends the arrow keys. On YouTube, left and right seek 5 seconds, a
 
 ### More
 
+Modes: Presentation and Gamepad open as full-screen modes from the top of the More page.
+
+Presentation: a slide clicker. The large Next and Previous buttons send the right and left arrow keys, which work in PowerPoint, Google Slides and most PDF viewers. Start sends F5 and Start here sends Shift+F5 (PowerPoint: start from the current slide). Black and White blank the screen during a slide show (B and W), and End sends Esc. A timer counts up from when you open the mode, with a Reset button. In the Android app the phone volume buttons change slides while the mode is open: volume up goes back and volume down goes forward. The deck does not dim or return to Controls while a mode is open.
+
+Gamepad: turns the phone into a virtual Xbox 360 controller that games on the laptop see as a real controller. Use the phone in landscape. It has two analog sticks (a quick tap on a stick presses it in), a directional pad that supports diagonals, A, B, X and Y, the bumpers LB and RB, the triggers LT and RT, and Back and Start. Several fingers work at the same time. Everything is released when you close the mode, lock the phone or lose the connection, so a game never gets a stuck button. The triggers are on or off rather than partial. See [Gamepad setup](#gamepad-setup) below.
+
 Quick launch tiles: tap "Add tile", enter a name (up to 14 characters) and a website or program, and save with the PIN. A website can be written as `youtube.com`. A program can be a name such as `chrome`, `notepad` or `code`, or a full path to a program, file or folder. Hold a tile to edit or delete it.
 
 Choosing the browser: when a tile or a website button points to a website, an "Open in" list appears with the browsers found on the laptop. Pick, for example, Chrome for streaming sites while Brave stays the default for everything else. The choice is saved with the tile or button. If the chosen browser is later uninstalled, the website opens in the default browser instead. Programs and folders are not affected. Websites on tiles and buttons saved before this option existed keep using the default browser.
@@ -246,6 +258,16 @@ Browser profiles: if Chrome, Brave or Edge has more than one profile (for exampl
 Clipboard: there is no clipboard screen. Copying is automatic and is controlled from Settings, Clipboard, with a separate switch for each direction. "Laptop to phone" copies text you copy on the laptop to the phone clipboard. "Phone to laptop" copies text you copy on the phone to the laptop clipboard. Text already on a clipboard when the deck opens is not sent; only new copies are. Both directions work while the deck is open on the phone, and the laptop stops checking its clipboard when the phone page is hidden. Only text is shared, up to 20,000 characters, and the PIN is required. Phone to laptop needs the Android app, because a browser over plain HTTP is not allowed to read the phone clipboard; laptop to phone also works best in the app. This needs the `pyperclip` package (in `requirements.txt`), and the app must be rebuilt once to include it.
 
 Laptop controls: Lock and Screen off act immediately. Sleep, Restart and Shut down ask for confirmation. Restart and Shut down start a 15-second countdown that you can stop. Sleep and Shut down disconnect the phone; wake the computer with its power button. Screen off ends when you move the mouse.
+
+### Gamepad setup
+
+The gamepad needs a virtual controller driver on the laptop, which is Windows only.
+
+1. Run `pip install vgamepad`. It is not in `requirements.txt` on purpose, so that only people who want the gamepad install a driver. Its installer also installs the ViGEmBus driver and asks for administrator permission. Restart the computer if Windows asks.
+2. Restart `server.py`.
+3. Open More, then Gamepad. If the laptop says the controller is not installed, step 1 did not finish.
+
+Games that accept an Xbox controller will detect it. To check, search for "Set up USB game controllers" in the Windows Start menu and confirm that an Xbox 360 controller appears when the mode is open. Some games and launchers are happier when the game window is in front. Anti-cheat software in online games may reject virtual controllers, so use it for single-player and local games. The ViGEmBus project is no longer maintained by its author, but the last release continues to work on current Windows versions.
 
 ## Settings reference
 
@@ -284,6 +306,7 @@ Control Deck gives whoever can use it control of the computer. Read this section
 - The six-digit PIN is required for the live trackpad, keyboard, typing, the shared clipboard, sound output switching, quick launch, power controls and all editing. After five wrong attempts the connection is closed.
 - The media buttons and the saved shortcut buttons do not require the PIN to run. Anyone on the same network who can reach the server could trigger media keys or run buttons you have already saved. Do not save a button that runs a command you would not want triggered by someone else.
 - The now-playing title and artist are readable without the PIN by anything on the same network, in the same way that the media buttons can be pressed without it. The background lock-screen controls rely on this.
+- The pairing page and its QR codes are served only to the laptop itself (a request from another device gets an error), because the codes contain the PIN.
 - Custom command buttons and program tiles run with the same permissions as the user who started the server.
 - The clipboard can contain passwords or other private text. Only a phone that has signed in with the PIN receives it, but switch the clipboard directions off in Settings when you do not want everything you copy to be shared.
 - Keep `deck_config.json` private. It contains the PIN.
@@ -337,4 +360,7 @@ gradle.properties
 | Lock, sleep, screen off, restart, shut down | Yes | No |
 | Open a website in a chosen browser | Yes | Yes (browsers found on the path) |
 | Shared clipboard (automatic) | Yes | Yes (may need xclip or xsel on Linux) |
+| Presentation mode | Yes | Yes |
+| Gamepad (virtual Xbox 360 controller) | Yes (needs vgamepad) | No |
+| QR pairing | Yes | Yes |
 | Start with the computer, no window | Yes | No |
